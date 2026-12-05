@@ -98,8 +98,27 @@ export class ApiError extends Error {
   }
 }
 
+/** Số lần gửi lại khi máy chủ bận (429, hoặc 503 có Retry-After). */
+export const BUSY_RETRIES = 3;
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Thời gian chờ trước lần gửi lại [ms]: theo Retry-After, mặc định 5 s, tối đa 20 s. */
+export function retryDelay(res: Response): number | null {
+  const ra = res.headers.get("Retry-After");
+  if (res.status === 429) return Math.min(20, Number(ra) || 5) * 1000;
+  if (res.status === 503 && ra !== null) return Math.min(20, Number(ra) || 5) * 1000;
+  return null;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, init);
+  let res = await fetch(path, init);
+  for (let i = 0; i < BUSY_RETRIES; i++) {
+    const wait = retryDelay(res);
+    if (wait === null) break;
+    await sleep(wait + Math.random() * 1000); // rải đều để cả lớp không gửi lại cùng lúc
+    res = await fetch(path, init);
+  }
   if (!res.ok) {
     let detail = res.statusText;
     try {
@@ -108,6 +127,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       /* không có thân JSON */
     }
+    if (res.status === 429) detail = "Quá nhiều yêu cầu từ mạng của bạn, vui lòng thử lại sau ít phút";
     throw new ApiError(res.status, detail);
   }
   return (await res.json()) as T;
