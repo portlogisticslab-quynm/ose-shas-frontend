@@ -28,7 +28,7 @@ function defaults(c: CaseSb40, group: string): ChannelWidthParams {
     wave_Hs_m: 0,
     aids: "excellent",
     bottom: "smooth_soft",
-    h_over_T: 1.5,
+    h_over_T: 1.2,
     bank_red: "sloping",
     bank_green: "sloping",
     two_way: false,
@@ -276,7 +276,7 @@ export function M4Bend({ meta }: { meta: Meta }) {
         <p>
           Câu hỏi thảo luận: vì sao bề rộng tính theo hệ số khác bề rộng đo từ mô phỏng ở đoạn cong? Gợi ý: R<sub>C</sub> của Zakole nhỏ hơn nhiều so với gợi ý của Bảng 3.8; người lái phải bẻ lái lớn, ít dự trữ, nên phân tán giữa các lượt lớn.
         </p>
-        <p className="muted">Độ sâu luồng không có trong mô tả case; h/T = 1,5 là giá trị giả định, hãy thử thay đổi.</p>
+        <p className="muted">Mô tả case RTS không ghi độ sâu luồng; giá trị mặc định h/T = 1,2 do chủ nhiệm dự án chọn. Hãy thử thay đổi để thấy ảnh hưởng của độ sâu (Bảng 3.5 g, h).</p>
       </Explain>
     </div>
   );
@@ -346,7 +346,7 @@ function PiancForm({ p, onChange }: { p: ChannelWidthParams; onChange: (p: Chann
       {num("cross_wind_kn", "Gió ngang [kn]", 1, 0, 47)}
       {num("cross_current_kn", "Dòng ngang [kn]", 0.1, 0, 1.9)}
       {num("long_current_kn", "Dòng dọc [kn]", 0.1, 0, 5)}
-      {num("h_over_T", "h/T (giả định)", 0.05, 1.05, 3)}
+      {num("h_over_T", "h/T", 0.05, 1.05, 3)}
       {sel("bank_red", "Bờ trái", [["gentle", "thoải ≤ 1:10"], ["sloping", "mái dốc, bãi cạn"], ["steep", "dốc cứng, công trình"]])}
       {sel("bank_green", "Bờ phải", [["gentle", "thoải ≤ 1:10"], ["sloping", "mái dốc, bãi cạn"], ["steep", "dốc cứng, công trình"]])}
       {sel("aids", "Báo hiệu", [["excellent", "rất tốt"], ["good", "tốt"], ["moderate", "trung bình"]])}

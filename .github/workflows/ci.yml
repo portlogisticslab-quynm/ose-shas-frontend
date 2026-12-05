@@ -30,3 +30,23 @@ jobs:
           name: dist
           path: dist
           retention-days: 7
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t shas-web:ci .
+      - name: Smoke test (nginx + static files)
+        run: |
+          docker run -d --name web -p 127.0.0.1:8080:8080 shas-web:ci
+          sleep 3
+          docker exec web nginx -t
+          curl -sf http://127.0.0.1:8080/healthz
+          curl -sfI http://127.0.0.1:8080/ | grep -i -E "content-security-policy|x-content-type-options"
+          curl -sf http://127.0.0.1:8080/ | grep -q 'id="root"' && echo "index ok"
+          # không có API: /api trả 502 (nginx vẫn chạy)
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/health)" = 502 && echo "api 502 ok"
+      - name: Logs
+        if: always()
+        run: docker logs web 2>&1 | tail -20
