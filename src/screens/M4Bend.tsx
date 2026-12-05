@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { sb40Api, type CaseSb40, type ChannelWidth, type ChannelWidthParams, type HbaRun, type Meta, type Pt, type Sma } from "../lib/api";
 import { fmt } from "../lib/chart";
 import { envelope, nums, Polyline } from "../lib/geometry";
+import { trackActor } from "../lib/tracks";
 import { useAsync } from "../lib/useApi";
+import { Animation, type Actor } from "../components/Animation";
 import { ChannelView, type Layer } from "../components/ChannelView";
 import { Explain, Formula } from "../components/Explain";
 import { LineChart } from "../components/LineChart";
@@ -13,6 +15,8 @@ const C_RTS = "#1c2730";
 const C_HBA = "var(--c-run1)";
 const C_PIANC = "#d17a00";
 const C_CHANNEL = "#7b8a96";
+const C_TRIAL_RTS = "#d1495b";
+const C_TRIAL_HBA = "#0b3d5c";
 
 /** Giá trị PIANC mặc định theo nhóm điều kiện RTS (tàu bắt đầu ở 12 kn). */
 function defaults(c: CaseSb40, group: string): ChannelWidthParams {
@@ -59,7 +63,13 @@ export function M4Bend({ meta }: { meta: Meta }) {
   const [pianc, setPianc] = useState<ChannelWidth | null>(null);
   const [piancErr, setPiancErr] = useState<unknown>(null);
 
-  useEffect(() => setHba(null), [group]);
+  const [trial, setTrial] = useState(0);
+  const [animActors, setAnimActors] = useState<Actor[] | null>(null);
+  useEffect(() => {
+    setHba(null);
+    setTrial(0);
+    setAnimActors(null);
+  }, [group]);
   useEffect(() => {
     if (cs.data) setPp(defaults(cs.data, group));
   }, [cs.data, group]);
@@ -81,6 +91,7 @@ export function M4Bend({ meta }: { meta: Meta }) {
   const runHba = async () => {
     setBusy(true);
     setError(null);
+    setAnimActors(null);
     try {
       setHba(await sb40Api.hbaRun({ group, n_runs: nRuns, seed }));
     } catch (e) {
@@ -109,6 +120,12 @@ export function M4Bend({ meta }: { meta: Meta }) {
     { lines: c.group.tracks_rts.map((tr) => tr.map((r) => [r[0], r[1]] as Pt)), color: "#8794a0", width: 0.8, opacity: 0.45, label: "Vệt RTS (giữa tàu)" },
   ];
   if (hba) layers.push({ lines: hba.tracks_hba.map((tr) => tr.map((r) => [r[0], r[1]] as Pt)), color: C_HBA, width: 0.8, opacity: 0.5, label: "Vệt HBA" });
+  const nTrials = c.group.tracks_rts.length;
+  const sel = Math.min(trial, nTrials - 1);
+  const toPts = (tr: [number, number, number][]) => tr.map((r) => [r[0], r[1]] as Pt);
+  layers.push({ lines: [toPts(c.group.tracks_rts[sel])], color: C_TRIAL_RTS, width: 2.4, label: `RTS lượt ${sel + 1}` });
+  const hbaSel = hba ? hba.tracks_hba.findIndex((_, i) => i % nTrials === sel) : -1;
+  if (hba && hbaSel >= 0) layers.push({ lines: [toPts(hba.tracks_hba[hbaSel])], color: C_TRIAL_HBA, width: 2.4, label: `HBA cùng điều kiện đầu` });
   layers.push({ lines: [envR.port, envR.stbd], color: C_RTS, width: 2, label: "SMA95 RTS" });
   if (hba) {
     const envH = envelope(geo, st, hba.sma_hba.sma_port, hba.sma_hba.sma_stbd);
@@ -237,6 +254,47 @@ export function M4Bend({ meta }: { meta: Meta }) {
           />
         </section>
       </div>
+
+
+      <section className="card">
+        <h2>Hoạt hình một lượt</h2>
+        <div className="form-row">
+          <label>
+            Lượt (điều kiện đầu RTS)
+            <select value={sel} onChange={(e) => { setTrial(Number(e.target.value)); setAnimActors(null); }}>
+              {c.group.tracks_rts.map((_, i) => <option key={i} value={i}>Lượt {i + 1}</option>)}
+            </select>
+          </label>
+          <div className="buttons">
+            <button
+              className="primary"
+              onClick={() => {
+                const L = c.design_ship.L_pp;
+                const B = c.design_ship.B;
+                const actors: Actor[] = [];
+                if (hba && hbaSel >= 0) actors.push(trackActor(hba.tracks_hba[hbaSel], `HBA (${meta.hba_label.toLowerCase()})`, "var(--c-run1)", L, B));
+                actors.push(trackActor(c.group!.tracks_rts[sel], `RTS lượt ${sel + 1}`, "var(--c-run2)", L, B));
+                setAnimActors(actors);
+              }}
+            >
+              ▶ Xem hoạt hình lượt {sel + 1}
+            </button>
+          </div>
+          <p className="hint" style={{ flexBasis: "100%" }}>
+            {hba && hbaSel < 0 ? `Lượt này chưa có HBA (đã chạy ${hba.n_runs} lượt); tăng số lượt HBA rồi chạy lại.` : hba ? "Tàu xanh: HBA xuất phát từ cùng điều kiện đầu với lượt RTS đã chọn (tàu đỏ)." : "Chưa chạy HBA: chỉ có lượt RTS. Bấm “Chạy HBA” ở trên để xem thêm tàu HBA cùng điều kiện đầu."} Lượt đang chọn được tô đậm trên mặt bằng. V và r trên bảng số được suy ra từ vệt (5 s một điểm), không phải số đo.
+          </p>
+        </div>
+        {animActors && (
+          <Animation
+            actors={animActors}
+            initialFollow
+            background={[
+              { lines: [c.channel.port, c.channel.starboard], color: "#5d6b76" },
+              { lines: [c.channel.centerline], color: "#9aa7b1", dash: [8, 6] },
+            ]}
+          />
+        )}
+      </section>
 
       <section className="card">
         <h2>Chiều rộng luồng theo PIANC (2014), phương pháp thiết kế sơ bộ</h2>

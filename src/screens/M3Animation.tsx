@@ -2,22 +2,12 @@ import { useState } from "react";
 import { api, sb40Api, type Kind, type Meta } from "../lib/api";
 import { useAsync } from "../lib/useApi";
 import { Animation, type Actor } from "../components/Animation";
+import { trackActor } from "../lib/tracks";
 import { Explain } from "../components/Explain";
 import { Badge, ErrorBox, Loading } from "../components/Status";
 import type { Pt } from "../lib/api";
 
 type Source = "manoeuvre" | "bend";
-const TRACK_DT = 5; // s, bước tái lấy mẫu của vệt OSE-SB40
-
-function trackActor(rows: [number, number, number][], label: string, color: string, L: number, B: number): Actor {
-  return {
-    label, color, L, B,
-    t: rows.map((_, i) => i * TRACK_DT),
-    x: rows.map((r) => r[0]),
-    y: rows.map((r) => r[1]),
-    psi_deg: rows.map((r) => r[2]),
-  };
-}
 
 export function M3Animation({ meta }: { meta: Meta }) {
   const ships = useAsync(api.ships, []);
