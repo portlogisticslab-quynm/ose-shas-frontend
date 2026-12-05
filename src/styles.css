@@ -131,3 +131,22 @@ table.data td.num { text-align: right; font-variant-numeric: tabular-nums; }
   .slider input { grid-column: 1 / -1; grid-row: 2; }
   main { padding: 0.75rem; }
 }
+
+.notice p { margin: 0.2rem 0; }
+.form-row.compact { margin-bottom: 0.8rem; gap: 0.6rem 0.9rem; }
+.form-row.compact input[type="number"] { width: 6.5rem; }
+.form-row input[type="range"] { width: 12rem; accent-color: var(--navy-2); }
+table.data tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
+.anim { display: grid; gap: 0.6rem; }
+.anim-canvas { width: 100%; height: 520px; border-radius: 8px; border: 1px solid var(--line); display: block; }
+.anim-controls { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.anim-controls input[type="range"] { flex: 1; min-width: 10rem; accent-color: var(--navy-2); }
+.speeds { display: inline-flex; }
+.speeds button { border-radius: 0; margin-left: -1px; padding: 0.35rem 0.6rem; }
+.speeds button:first-child { border-radius: 6px 0 0 6px; }
+.speeds button:last-child { border-radius: 0 6px 6px 0; }
+.speeds button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+.follow { font-size: 0.85rem; display: inline-flex; gap: 0.3rem; align-items: center; }
+.hud .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 0.4rem; }
+@media (max-width: 600px) { .anim-canvas { height: 360px; } }
+.hud th:not(:first-child) { text-align: right; }

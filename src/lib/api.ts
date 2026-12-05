@@ -135,3 +135,122 @@ export const api = {
     }),
   validationKvlcc2: () => request<Validation>("/api/validation/kvlcc2"),
 };
+
+// ---- OSE-SB40 (M3, M4, M5) ----
+
+export type Pt = [number, number];
+
+export interface Sma {
+  mean_port: (number | null)[];
+  mean_stbd: (number | null)[];
+  sma_port: (number | null)[];
+  sma_stbd: (number | null)[];
+  max_port: (number | null)[];
+  max_stbd: (number | null)[];
+}
+
+export interface OfficialResult {
+  set: string;
+  report: string;
+  role: string;
+  n_rts: number;
+  n_hba: number;
+  "G3_5_fraction_in_0.8_1.2": number;
+  "G3_5b_fraction_per_side_20pct": number;
+  centre_shift_median_m: number;
+  width_ratio_median: number;
+  G3_5_passed: boolean;
+  G3_5b_passed: boolean;
+}
+
+export interface GroupEnv {
+  wind_speed?: number;
+  wind_from_deg?: number;
+  current?: string;
+}
+
+export interface CaseSb40 {
+  case: string;
+  credit: string;
+  hba_label: string;
+  validated_domain: string;
+  known_limits: string;
+  channel: { centerline: Pt[]; port: Pt[]; starboard: Pt[] };
+  stations: number[];
+  half_width_port: number[];
+  half_width_stbd: number[];
+  groups: Record<string, { label: string; n_runs: number; env: GroupEnv }>;
+  official: Record<string, OfficialResult>;
+  bend: { s_start_m: number; s_end_m: number; angle_deg: number; radius_m: number };
+  design_ship: { B: number; T: number; L_pp: number; L_oa: number | null; C_b: number };
+  group?: { id: string; label: string; sma_rts: Sma; tracks_rts: [number, number, number][][] };
+}
+
+export interface HbaRun {
+  hba_label: string;
+  pilot: string;
+  group: string;
+  label: string;
+  n_runs: number;
+  seed: number;
+  validated_domain: string;
+  known_limits: string;
+  metrics: { G3_5_fraction: number | null; G3_5b_fraction: number | null; width_ratio_median: number | null; sections: number };
+  thresholds: { G3_5: number; G3_5b: number };
+  note: string;
+  official: OfficialResult | null;
+  sma_rts: Sma;
+  sma_hba: Sma;
+  tracks_hba: [number, number, number][][];
+  rudder_mean_abs_deg: number;
+  wall_time_s: number;
+}
+
+export interface ChannelWidthParams {
+  B: number;
+  speed_kn: number;
+  manoeuvrability: "good" | "moderate" | "poor";
+  exposure: "outer" | "inner";
+  cross_wind_kn: number;
+  cross_current_kn: number;
+  long_current_kn: number;
+  wave_Hs_m: number;
+  aids: "excellent" | "good" | "moderate";
+  bottom: "smooth_soft" | "rough_hard";
+  h_over_T: number;
+  bank_red: "gentle" | "sloping" | "steep";
+  bank_green: "gentle" | "sloping" | "steep";
+  two_way: boolean;
+  L_oa?: number;
+  C_b?: number;
+  R_c?: number;
+}
+
+export interface ChannelWidth {
+  method: string;
+  speed_class: string;
+  B: number;
+  W_BM_B: number;
+  W_i_B: Record<string, number>;
+  sum_W_i_B: number;
+  W_BR_B: number;
+  W_BG_B: number;
+  W_p_B: number;
+  straight_B: number;
+  straight_m: number;
+  warnings: string[];
+  bend: { a: number; R_c: number; R_c_over_L_oa: number; dW_drift_m: number; dW_response_m: number; dW_m: number; lanes: number; total_m: number; note: string | null } | null;
+  source: string;
+  turning_radius_Loa_table: Record<string, number>;
+}
+
+export const sb40Api = {
+  case: (group?: string) => request<CaseSb40>("/api/cases/ose-sb40" + (group ? `?group=${encodeURIComponent(group)}` : "")),
+  hbaRun: (body: { group: string; n_runs: number; seed: number }) =>
+    request<HbaRun>("/api/hba/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  channelWidth: (p: ChannelWidthParams) =>
+    request<ChannelWidth>(
+      "/api/channel-width?" +
+        new URLSearchParams(Object.entries(p).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)])).toString(),
+    ),
+};
