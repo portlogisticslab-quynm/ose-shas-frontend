@@ -56,9 +56,9 @@ export function LineChart({ series, xLabel, yLabel, height = 220, zeroLine = tru
           {yLabel}
         </text>
       </svg>
-      {series.length > 1 && (
+      {series.filter((s) => s.label).length > 1 && (
         <figcaption className="legend">
-          {series.map((s, i) => (
+          {series.filter((s) => s.label).map((s, i) => (
             <span key={i}>
               <i style={s.dash ? { borderTop: `2px dashed ${s.color}`, height: 0 } : { background: s.color }} />
               {s.label}

@@ -8,8 +8,8 @@ simulator huấn luyện được chứng nhận. Căn cứ: ADR-0007 và `docs/
 |---|---|---|
 | M1 Tàu và mô hình | Thông số tàu, lực MMG theo trạng thái | D2.2 |
 | M2 Thử điều động | Quay vòng, zigzag, so sánh với [R6] và IMO | D2.3 |
-| M3 Hoạt hình | Thân tàu chuyển động theo thời gian | Chưa làm (D2.4) |
-| M4 Qua khúc cong | HBA, SMA95, so với RTS OSE-SB40 | Chưa làm (D2.5) |
+| M3 Hoạt hình | Thân tàu chuyển động theo thời gian; HBA và RTS cùng điều kiện đầu | D2.4 |
+| M4 Qua khúc cong | HBA, SMA95, so với RTS OSE-SB40 và PIANC (2014) | D2.5 |
 | M5 Kiểm định và giới hạn | G1-4 KVLCC2, kết quả HBA chính thức | D2.6 (phần chính) |
 
 ## Chạy khi phát triển

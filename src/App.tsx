@@ -5,7 +5,8 @@ import { ErrorBox, Loading } from "./components/Status";
 import { M1Ship } from "./screens/M1Ship";
 import { M2Manoeuvre } from "./screens/M2Manoeuvre";
 import { M5Validation } from "./screens/M5Validation";
-import { Pending } from "./screens/Pending";
+import { M3Animation } from "./screens/M3Animation";
+import { M4Bend } from "./screens/M4Bend";
 
 const SCREENS = [
   { id: "m1", short: "M1", title: "Tàu và mô hình" },
@@ -95,8 +96,8 @@ function Screen({ id, meta }: { id: ScreenId; meta: Meta }) {
     case "m5":
       return <M5Validation meta={meta} />;
     case "m3":
-      return <Pending what="Hoạt hình quỹ đạo và thân tàu theo thời gian" step="D2.4" />;
+      return <M3Animation meta={meta} />;
     case "m4":
-      return <Pending what={`Qua khúc cong OSE-SB40 với HBA (${meta.hba_label})`} step="D2.5" />;
+      return <M4Bend meta={meta} />;
   }
 }
